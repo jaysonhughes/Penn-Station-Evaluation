@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Penn Station — Crew Evaluation Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0d1117; color: #f9fafb; font-family: 'Source Serif 4', Georgia, serif; min-height: 100vh; }
+
+/* ── RANGE INPUTS ── */
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 3px; background: #2d3748; outline: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--tc, #4ade80); cursor: pointer; border: 2px solid #0d1117; box-shadow: 0 0 6px var(--tc,#4ade80); }
+input[type=text] { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 10px 14px; color: #f9fafb; font-size: 14px; font-family: inherit; outline: none; width: 100%; transition: border-color .2s; }
+input[type=text]:focus { border-color: rgba(255,255,255,0.3); }
+
+/* ── LAYOUT ── */
+#topbar { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 16px 28px; display: flex; align-items: center; gap: 14px; }
+.ps-badge { background: #c0392b; color: #fff; font-family: 'Oswald',sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 3px; padding: 5px 12px; border-radius: 3px; }
+.topbar-title { font-family: 'Oswald',sans-serif; font-size: 16px; letter-spacing: 2px; color: #9ca3af; text-transform: uppercase; }
+.topbar-actions { margin-left: auto; display: flex; gap: 10px; }
+
+#app { max-width: 1060px; margin: 0 auto; padding: 28px 20px; }
+
+.panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media(max-width:680px){ .panel-grid { grid-template-columns:1fr; } }
+
+/* ── CARDS ── */
+.card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 20px; }
+.card + .card { margin-top: 0; }
+
+/* ── LABELS ── */
+.lbl { font-family:'Oswald',sans-serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#6b7280; margin-bottom:8px; display:block; }
+
+/* ── SLIDER SECTION ── */
+.slider-row { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:6px; }
+.tier-name { font-family:'Oswald',sans-serif; font-size:18px; letter-spacing:1px; }
+.score-big { font-family:'Oswald',sans-serif; font-size:44px; font-weight:700; line-height:1; }
+.tier-desc { margin-top:8px; padding:9px 13px; border-radius:0 5px 5px 0; font-size:12px; line-height:1.65; color:#c4cdd6; background:rgba(255,255,255,0.04); }
+
+/* ── QUADRANT CARD ── */
+.q-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.q-emoji { font-size:22px; }
+.q-sub { font-family:'Oswald',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; margin-bottom:2px; }
+.q-name { font-family:'Oswald',sans-serif; font-size:18px; letter-spacing:1px; }
+.q-summary { font-size:12px; line-height:1.65; color:rgba(255,255,255,.85); margin-bottom:10px; }
+.urgency-pill { display:inline-block; background:rgba(0,0,0,.25); border-radius:4px; padding:5px 10px; font-family:'Oswald',sans-serif; font-size:10px; letter-spacing:2px; text-transform:uppercase; }
+.coach-item { display:flex; gap:8px; margin-bottom:7px; font-size:12px; line-height:1.6; color:#d1d5db; }
+.coach-arrow { flex-shrink:0; margin-top:2px; font-size:11px; }
+.script-block { font-size:12px; line-height:1.75; color:#e5e7eb; font-style:italic; padding-left:13px; }
+
+/* ── BUTTONS ── */
+.btn { font-family:'Oswald',sans-serif; font-size:13px; letter-spacing:2px; text-transform:uppercase; border:none; border-radius:6px; padding:11px 20px; cursor:pointer; transition:opacity .15s, background .15s; }
+.btn:hover { opacity:.88; }
+.btn-red { background:#c0392b; color:#fff; }
+.btn-ghost { background:rgba(255,255,255,0.07); color:#9ca3af; border:1px solid rgba(255,255,255,0.12); }
+.btn-ghost:hover { border-color:rgba(255,255,255,.25); color:#e5e7eb; }
+.btn-pdf { background:#1e3a5f; color:#93c5fd; border:1px solid #2563eb44; }
+.btn-full { width:100%; padding:12px; }
+
+/* ── MATRIX ── */
+#matrix-section { margin-top:32px; }
+.section-hd { font-family:'Oswald',sans-serif; font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#6b7280; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; }
+#matrix-wrap { position:relative; background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:36px 42px 36px 42px; }
+.ax-lbl { position:absolute; font-family:'Oswald',sans-serif; font-size:9px; letter-spacing:2px; color:#4b5563; text-transform:uppercase; }
+#mgrid { position:relative; height:320px; }
+.q-zone { position:absolute; display:flex; padding:7px; }
+.q-zone-lbl { font-family:'Oswald',sans-serif; font-size:8px; letter-spacing:1px; text-transform:uppercase; opacity:.65; }
+.axis-h { position:absolute; top:50%; left:0; right:0; height:1px; background:rgba(255,255,255,0.08); }
+.axis-v { position:absolute; left:50%; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.08); }
+.emp-dot { position:absolute; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Oswald',sans-serif; font-size:11px; font-weight:700; color:#fff; cursor:pointer; transform:translate(-50%,-50%); transition:transform .18s, box-shadow .18s; z-index:10; border:2px solid transparent; }
+.emp-dot:hover, .emp-dot.selected { transform:translate(-50%,-50%) scale(1.25); }
+
+/* ── EMP LIST ── */
+#emp-list { margin-top:16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; }
+.emp-card { border-radius:7px; padding:9px 13px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; transition:filter .15s; }
+.emp-card:hover { filter:brightness(1.15); }
+.emp-card.selected { outline:2px solid rgba(255,255,255,0.5); }
+.emp-card-name { font-family:'Oswald',sans-serif; font-size:13px; color:#f9fafb; }
+.emp-card-quad { font-family:'Oswald',sans-serif; font-size:9px; letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+.emp-card-scores { font-family:'Oswald',sans-serif; font-size:10px; color:#6b7280; text-align:right; line-height:1.6; }
+
+/* ── MODAL ── */
+#modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:100; align-items:center; justify-content:center; padding:20px; }
+#modal-overlay.open { display:flex; }
+#modal { background:#161b24; border:1px solid rgba(255,255,255,0.1); border-radius:12px; width:100%; max-width:520px; padding:28px; position:relative; max-height:90vh; overflow-y:auto; }
+#modal-close { position:absolute; top:14px; right:16px; background:transparent; border:none; color:#6b7280; font-size:22px; cursor:pointer; line-height:1; }
+#modal-close:hover { color:#f9fafb; }
+
+/* ── PRINT / PDF ── */
+@media print {
+  body { background:#fff !important; color:#111 !important; font-size:11pt; }
+  #topbar, #app, #matrix-section, .topbar-actions, .btn, #modal-overlay { display:none !important; }
+  #pdf-content { display:block !important; }
+}
+#pdf-content { display:none; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="ps-badge">PENN STATION</div>
+  <div class="topbar-title">Crew Evaluation Tool</div>
+  <div class="topbar-actions">
+    <button class="btn btn-pdf" onclick="openPDF()">⬇ Export Coaching Guide PDF</button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="panel-grid">
+
+    <!-- LEFT: Input -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <span class="lbl">Crew Member Name</span>
+        <input type="text" id="emp-name" placeholder="First name or initials" onkeydown="if(event.key==='Enter')addEmployee()">
+        <div id="edit-notice" style="display:none;margin-top:8px;font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:1px;color:#fbbf24;text-transform:uppercase">Editing existing crew member</div>
+      </div>
+
+      <!-- Competence -->
+      <div class="card" style="margin-bottom:16px">
+        <span class="lbl">Competence — Training &amp; Systems</span>
+        <div class="slider-row">
+          <div>
+            <div class="tier-name" id="comp-tier-lbl"></div>
+          </div>
+          <div class="score-big" id="comp-score-lbl"></div>
+        </div>
+        <input type="range" id="comp-slider" min="1" max="10" value="5" oninput="updateUI()">
+        <div class="tier-desc" id="comp-desc"></div>
+      </div>
+
+      <!-- Commitment -->
+      <div class="card" style="margin-bottom:16px">
+        <span class="lbl">Commitment — Motivation &amp; Culture</span>
+        <div class="slider-row">
+          <div>
+            <div class="tier-name" id="commit-tier-lbl"></div>
+          </div>
+          <div class="score-big" id="commit-score-lbl"></div>
+        </div>
+        <input type="range" id="commit-slider" min="1" max="10" value="5" oninput="updateUI()">
+        <div class="tier-desc" id="commit-desc"></div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-red btn-full" id="add-btn" onclick="addEmployee()">Add to Matrix</button>
+        <button class="btn btn-ghost" id="cancel-edit-btn" style="display:none;white-space:nowrap" onclick="cancelEdit()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Live quadrant -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card" id="q-card">
+        <div class="q-header">
+          <span class="q-emoji" id="q-emoji"></span>
+          <div>
+            <div class="q-sub" id="q-scores-lbl"></div>
+            <div class="q-name" id="q-name-lbl"></div>
+          </div>
+        </div>
+        <div class="q-summary" id="q-summary-lbl"></div>
+        <div class="urgency-pill" id="q-urgency-lbl"></div>
+      </div>
+
+      <div class="card">
+        <span class="lbl">Coaching Focus</span>
+        <div id="q-coaching-lbl"></div>
+      </div>
+
+      <div class="card">
+        <span class="lbl">GM Conversation Starter</span>
+        <div class="script-block" id="q-script-lbl"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matrix -->
+  <div id="matrix-section" style="display:none">
+    <div class="section-hd">
+      <span id="matrix-title">Team Matrix</span>
+      <button class="btn btn-ghost" style="font-size:10px;padding:6px 12px" onclick="clearAll()">Clear All</button>
+    </div>
+
+    <div id="matrix-wrap">
+      <!-- Axis labels -->
+      <div class="ax-lbl" style="top:8px;left:50%;transform:translateX(-50%)">← High Competence</div>
+      <div class="ax-lbl" style="bottom:8px;left:50%;transform:translateX(-50%)">Low Competence →</div>
+      <div class="ax-lbl" style="left:5px;top:50%;transform:translateY(-50%) rotate(-90deg)">High Commit</div>
+      <div class="ax-lbl" style="right:5px;top:50%;transform:translateY(-50%) rotate(90deg)">Low Commit</div>
+
+      <div id="mgrid">
+        <!-- TOP-LEFT: High Comp / High Commit = Knows & Cares (GREEN) -->
+        <div class="q-zone" style="top:0;left:0;width:50%;height:50%;background:rgba(26,107,60,.15);border:1px solid rgba(26,107,60,.28);border-radius:8px 0 0 0;justify-content:flex-start;align-items:flex-start">
+          <span class="q-zone-lbl" style="color:#4ade80">Knows &amp; Cares ⭐</span>
+        </div>
+        <!-- TOP-RIGHT: High Comp / Low Commit = Knows but Doesn't Care (AMBER) -->
+        <div class="q-zone" style="top:0;right:0;width:50%;height:50%;background:rgba(180,83,9,.15);border:1px solid rgba(180,83,9,.28);border-radius:0 8px 0 0;justify-content:flex-end;align-items:flex-start">
+          <span class="q-zone-lbl" style="color:#fbbf24">Knows, Doesn't Care ⚠️</span>
+        </div>
+        <!-- BOTTOM-LEFT: Low Comp / High Commit = Doesn't Know but Cares (BLUE) -->
+        <div class="q-zone" style="bottom:0;left:0;width:50%;height:50%;background:rgba(30,64,175,.15);border:1px solid rgba(30,64,175,.28);border-radius:0 0 0 8px;justify-content:flex-start;align-items:flex-end">
+          <span class="q-zone-lbl" style="color:#60a5fa">Doesn't Know, Cares 🎯</span>
+        </div>
+        <!-- BOTTOM-RIGHT: Low Comp / Low Commit = Doesn't Know or Care (RED) -->
+        <div class="q-zone" style="bottom:0;right:0;width:50%;height:50%;background:rgba(127,29,29,.15);border:1px solid rgba(127,29,29,.28);border-radius:0 0 8px 0;justify-content:flex-end;align-items:flex-end">
+          <span class="q-zone-lbl" style="color:#f87171">Doesn't Know or Care 🚨</span>
+        </div>
+
+        <div class="axis-h"></div>
+        <div class="axis-v"></div>
+        <div id="dots"></div>
+      </div>
+    </div>
+
+    <div id="emp-list"></div>
+  </div>
+</div>
+
+<!-- Employee Detail Modal -->
+<div id="modal-overlay" onclick="closeModalOutside(event)">
+  <div id="modal">
+    <button id="modal-close" onclick="closeModal()">×</button>
+    <div id="modal-content"></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-red" style="flex:1" onclick="editFromModal()">Edit Scores</button>
+      <button class="btn btn-ghost" style="flex:1;color:#f87171;border-color:#7f1d1d44" onclick="removeFromModal()">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Content (hidden, print-only) -->
+<div id="pdf-content">
+  <div style="font-family:Georgia,serif;max-width:700px;margin:0 auto;padding:40px 30px;color:#111">
+    <div style="text-align:center;margin-bottom:32px;border-bottom:3px solid #c0392b;padding-bottom:20px">
+      <div style="font-family:Arial,sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c0392b;margin-bottom:8px">PENN STATION EAST COAST SUBS</div>
+      <div style="font-family:Arial,sans-serif;font-size:26px;font-weight:700;letter-spacing:1px;margin-bottom:6px">Crew Evaluation</div>
+      <div style="font-family:Arial,sans-serif;font-size:13px;color:#555;letter-spacing:2px;text-transform:uppercase">Coaching Guide &amp; Conversation Starters</div>
+    </div>
+
+    <div style="margin-bottom:14px;font-size:12px;line-height:1.7;color:#333">
+      Use this guide alongside the Crew Evaluation Tool. Score each crew member on <strong>Competence (Training &amp; Systems)</strong> and <strong>Commitment (Motivation &amp; Culture)</strong> on a 1–10 scale. The quadrant they land in tells you which lever to pull.
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;font-family:Arial,sans-serif;font-size:10px;text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#555">
+      <div>← HIGH COMPETENCE</div><div></div>
+    </div>
+
+    <div id="pdf-quadrants"></div>
+
+    <div style="margin-top:32px;border-top:2px solid #eee;padding-top:20px">
+      <div style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#333;margin-bottom:14px">Scoring Reference</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div>
+          <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#c0392b;margin-bottom:8px;border-bottom:1px solid #eee;padding-bottom:4px">COMPETENCE — Training &amp; Systems</div>
+          <div id="pdf-comp-tiers"></div>
+        </div>
+        <div>
+          <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#c0392b;margin-bottom:8px;border-bottom:1px solid #eee;padding-bottom:4px">COMMITMENT — Motivation &amp; Culture</div>
+          <div id="pdf-commit-tiers"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;border-top:1px solid #eee;padding-top:12px;font-family:Arial,sans-serif;font-size:9px;color:#999;text-align:center">
+      Penn Station Crew Evaluation Tool — Confidential — For GM Use Only
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const CT = [
+  { min:1,max:2,label:"Novice",color:"#c0392b",
+    desc:"Brand new or untrained. Every task requires hands-on guidance. No station certifications. This is not a character judgment — it means the training investment hasn't happened yet. A Novice with high commitment is a priority training opportunity." },
+  { min:3,max:4,label:"Developing",color:"#d4661a",
+    desc:"Still building foundational skills. Requires frequent correction on weights, sandwich builds, or station flow. Not yet internalizing Penn Station standards — needs step-by-step guidance to stay on track. Not yet cross-trained." },
+  { min:5,max:6,label:"Functional",color:"#e09d2b",
+    desc:"Knows the basics but inconsistent under pressure. Portions slip, bread timing gets sloppy, or verbal line calls break down during a rush. Performance is acceptable when it's slow — the cracks show when it gets busy." },
+  { min:7,max:8,label:"Proficient",color:"#2d8a55",
+    desc:"Trained and reliable on primary stations. Executes Penn Station standards consistently — correct portions, proper sandwich builds, timely verbal calls on the line. Performs well without active supervision." },
+  { min:9,max:10,label:"The Expert",color:"#1a6b3c",
+    desc:"Certified on all stations. Executes every Penn Station standard without being told — proper weights, fresh prep, bread timing, line communication. Anticipates problems before they happen. Can independently train new crew and hold a station solo during a rush." },
+];
+
+const KT = [
+  { min:1,max:2,label:"Toxic",color:"#c0392b",
+    desc:"Actively resistant to coaching and standards. Negative attitude that damages crew morale and the guest experience. May undermine other crew members or openly disregard Penn Station expectations. One toxic team member can erode the culture a GM has built. Requires urgent intervention." },
+  { min:3,max:4,label:"Indifferent",color:"#d4661a",
+    desc:"Visibly disengaged. Guests and teammates feel it. Rarely makes eye contact, skips suggestive selling, and won't pick up tasks unless directly assigned. Attitude during slow periods drags the team down. A culture warning sign that needs immediate GM attention." },
+  { min:5,max:6,label:"Compliant",color:"#e09d2b",
+    desc:"Does what's asked — nothing more, nothing less. Won't suggestive sell unless reminded. Guest interactions are functional but lack warmth. Not a culture problem, but not driving the experience either. Needs motivation to unlock more." },
+  { min:7,max:8,label:"Engaged",color:"#2d8a55",
+    desc:"Positive attitude and dependable every shift. Receptive to feedback. Greets guests with genuine eye contact and warmth. Suggestive sells when prompted and executes it well. Participates in C.A.Y.G. without being asked. Doesn't need to be managed every minute." },
+  { min:9,max:10,label:"The Star",color:"#1a6b3c",
+    desc:"Shows up ready every shift — on time, in proper uniform, great attitude. Genuinely cares about the guest experience, not just completing tasks. Suggestive sells naturally. Cleans as they go. Takes pride in the store like it's their own. Lifts the energy of the entire crew." },
+];
+
+const QD = {
+  // Competence: X axis LEFT = high (flip), Commitment: Y axis TOP = high
+  // Matrix layout: top-left = high comp / high commit
+  "hh":{ key:"hh", label:"Knows & Cares", emoji:"⭐", bg:"#1a6b3c", accent:"#4ade80",
+    urgency:"Retain & Develop",
+    summary:"This is your cornerstone crew member. They execute Penn Station standards and genuinely care about doing it right. Protect this person.",
+    coaching:["Recognize them publicly — let the rest of the crew see it","Give them leadership opportunities: training new hires, running a station during peak","Talk about their future — advancement, GM track, shift lead responsibilities","Ask for their feedback on the store; they've earned a seat at the table"],
+    script:"\"[Name], I want you to know that I see exactly what you bring to this store every shift. The way you carry yourself, take care of guests, and hold your station — that's what Penn Station is supposed to look like. I want to talk about where you can go from here, because I think you're ready for more.\""
+  },
+  "hl":{ key:"hl", label:"Knows but Doesn't Care", emoji:"⚠️", bg:"#b45309", accent:"#fbbf24",
+    urgency:"Culture Intervention — Time Sensitive",
+    summary:"This crew member has the skills but has checked out. They know how to execute Penn Station standards — they've just stopped caring if they do. This is a motivation and culture problem, not a training problem.",
+    coaching:["Have a direct, private conversation — find out what has changed","Reconnect them to why the work matters: the guest, the team, the store","Set clear expectations with a specific timeline for attitude improvement","If culture conversations don't move the needle, begin performance documentation"],
+    script:"\"[Name], I know you know how to do this job — I've seen it. But lately something feels off, and I'd rather talk about it than let it slide. What's going on? I want to understand, because I need you engaged, not just present. The guests can feel the difference, and so can your teammates.\""
+  },
+  "lh":{ key:"lh", label:"Doesn't Know but Cares", emoji:"🎯", bg:"#1e40af", accent:"#60a5fa",
+    urgency:"Priority Training Investment",
+    summary:"This is your most valuable development opportunity. They show up with the right attitude every day — they just haven't been fully trained yet. With the right systems and coaching, this person can become one of your best.",
+    coaching:["Pair them with your Expert (9–10 Competence) crew for hands-on station training","Use the Crew Training Chart to set clear certification milestones","Let them know you see their effort and you're investing in them","Track station progress weekly and celebrate each certification"],
+    script:"\"[Name], I want to be straight with you — your attitude and effort every shift are exactly what we look for here. You care about doing things right, and that matters more than you know. My job right now is to make sure the training catches up to your commitment. We're going to get you certified on every station, and I'm going to be there for it.\""
+  },
+  "ll":{ key:"ll", label:"Doesn't Know, Doesn't Care", emoji:"🚨", bg:"#7f1d1d", accent:"#f87171",
+    urgency:"Performance Manage — Highest Urgency",
+    summary:"Low competence combined with low commitment is the most damaging combination for your store's culture and guest experience. This is not just a training problem or a motivation problem — it's both. The clock is running.",
+    coaching:["Have an honest, documented performance conversation immediately","Set non-negotiable expectations with a short timeline — two weeks maximum","Do not allow this person's attitude to normalize for the rest of the crew","If there's no movement after intervention, begin the exit process and protect your culture"],
+    script:"\"[Name], I want to be honest with you because I respect you enough to have this conversation directly. Right now, your performance and your attitude aren't where they need to be — and that affects your teammates and our guests. I need to see real change in both areas starting now. I'm going to tell you exactly what that looks like, and I'm going to check in regularly. But I need to know you're in. Are you?\""
+  }
+};
+
+function getTier(v,tiers){ return tiers.find(t=>v>=t.min&&v<=t.max); }
+
+function getQKey(comp,commit){
+  const hc=comp>=6, hk=commit>=6;
+  if(hc&&hk) return "hh";   // top-left
+  if(hc&&!hk) return "hl";  // top-right
+  if(!hc&&hk) return "lh";  // bottom-left
+  return "ll";               // bottom-right
+}
+
+// ── STATE ─────────────────────────────────────────────────────────────
+let employees = [];
+let editingIdx = null;
+let modalIdx = null;
+
+// ── UI UPDATE ─────────────────────────────────────────────────────────
+function updateUI(){
+  const comp = +document.getElementById('comp-slider').value;
+  const commit = +document.getElementById('commit-slider').value;
+  const ct = getTier(comp,CT), kt = getTier(commit,KT);
+  const q = QD[getQKey(comp,commit)];
+
+  // Competence
+  set('comp-score-lbl', comp, ct.color);
+  set('comp-tier-lbl', ct.label, ct.color);
+  setDesc('comp-desc', ct.desc, ct.color);
+  document.getElementById('comp-slider').style.setProperty('--tc', ct.color);
+
+  // Commitment
+  set('commit-score-lbl', commit, kt.color);
+  set('commit-tier-lbl', kt.label, kt.color);
+  setDesc('commit-desc', kt.desc, kt.color);
+  document.getElementById('commit-slider').style.setProperty('--tc', kt.color);
+
+  // Quadrant card
+  const qcard = document.getElementById('q-card');
+  qcard.style.background = q.bg;
+  qcard.style.border = `1px solid ${q.accent}22`;
+  document.getElementById('q-emoji').textContent = q.emoji;
+  document.getElementById('q-scores-lbl').textContent = `Scores: Comp ${comp} / Commit ${commit}`;
+  document.getElementById('q-scores-lbl').style.color = q.accent;
+  document.getElementById('q-name-lbl').textContent = q.label;
+  document.getElementById('q-summary-lbl').textContent = q.summary;
+  const up = document.getElementById('q-urgency-lbl');
+  up.textContent = q.urgency; up.style.color = q.accent;
+
+  document.getElementById('q-coaching-lbl').innerHTML = q.coaching.map(c=>
+    `<div class="coach-item"><span class="coach-arrow" style="color:${q.accent}">→</span><span>${c}</span></div>`
+  ).join('');
+
+  const sc = document.getElementById('q-script-lbl');
+  sc.textContent = q.script;
+  sc.style.borderLeft = `3px solid ${q.accent}`;
+}
+
+function set(id,text,color){
+  const el=document.getElementById(id);
+  el.textContent=text; el.style.color=color;
+}
+function setDesc(id,text,color){
+  const el=document.getElementById(id);
+  el.textContent=text; el.style.borderLeft=`3px solid ${color}`;
+}
+
+// ── ADD / EDIT ────────────────────────────────────────────────────────
+function addEmployee(){
+  const name = document.getElementById('emp-name').value.trim();
+  if(!name) return;
+  const comp = +document.getElementById('comp-slider').value;
+  const commit = +document.getElementById('commit-slider').value;
+  const qKey = getQKey(comp,commit);
+
+  if(editingIdx !== null){
+    employees[editingIdx] = {name,comp,commit,qKey};
+    cancelEdit();
+  } else {
+    employees.push({name,comp,commit,qKey});
+  }
+
+  document.getElementById('emp-name').value='';
+  document.getElementById('comp-slider').value=5;
+  document.getElementById('commit-slider').value=5;
+  updateUI();
+  renderMatrix();
+}
+
+function cancelEdit(){
+  editingIdx=null;
+  document.getElementById('add-btn').textContent='Add to Matrix';
+  document.getElementById('cancel-edit-btn').style.display='none';
+  document.getElementById('edit-notice').style.display='none';
+  document.getElementById('emp-name').value='';
+  document.getElementById('comp-slider').value=5;
+  document.getElementById('commit-slider').value=5;
+  updateUI();
+}
+
+function startEdit(idx){
+  editingIdx=idx;
+  const e=employees[idx];
+  document.getElementById('emp-name').value=e.name;
+  document.getElementById('comp-slider').value=e.comp;
+  document.getElementById('commit-slider').value=e.commit;
+  document.getElementById('add-btn').textContent='Save Changes';
+  document.getElementById('cancel-edit-btn').style.display='block';
+  document.getElementById('edit-notice').style.display='block';
+  updateUI();
+  closeModal();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function removeEmployee(idx){
+  employees.splice(idx,1);
+  closeModal();
+  renderMatrix();
+}
+
+function clearAll(){ employees=[]; editingIdx=null; renderMatrix(); }
+
+// ── MATRIX RENDER ─────────────────────────────────────────────────────
+function renderMatrix(){
+  const sec = document.getElementById('matrix-section');
+  if(!employees.length){ sec.style.display='none'; return; }
+  sec.style.display='block';
+  document.getElementById('matrix-title').textContent =
+    `Team Matrix — ${employees.length} crew member${employees.length!==1?'s':''}`;
+
+  // Dots
+  const dotsEl = document.getElementById('dots');
+  dotsEl.innerHTML='';
+  employees.forEach((e,i)=>{
+    const q=QD[e.qKey];
+    // X: commitment high = LEFT (so high commit → x near 0%)
+    // Y: competence high = TOP (so high comp → y near 0%)
+    const x = (1-(e.commit-1)/9)*100;
+    const y = (1-(e.comp-1)/9)*100;
+    const d=document.createElement('div');
+    d.className='emp-dot';
+    d.style.cssText=`left:${x}%;top:${y}%;background:${q.bg};border-color:${q.accent};box-shadow:0 0 10px ${q.bg}99`;
+    d.textContent=e.name.charAt(0).toUpperCase();
+    d.title=`${e.name}`;
+    d.onclick=()=>openModal(i);
+    dotsEl.appendChild(d);
+  });
+
+  // List
+  const list=document.getElementById('emp-list');
+  list.innerHTML=employees.map((e,i)=>{
+    const q=QD[e.qKey];
+    return `<div class="emp-card" style="background:${q.bg}22;border:1px solid ${q.bg}55" onclick="openModal(${i})">
+      <div>
+        <div class="emp-card-name">${e.name}</div>
+        <div class="emp-card-quad" style="color:${q.accent}">${q.emoji} ${q.label}</div>
+      </div>
+      <div class="emp-card-scores"><div>Comp: ${e.comp}</div><div>Commit: ${e.commit}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────
+function openModal(idx){
+  modalIdx=idx;
+  const e=employees[idx];
+  const q=QD[e.qKey];
+  const ct=getTier(e.comp,CT), kt=getTier(e.commit,KT);
+
+  document.getElementById('modal-content').innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+      <div style="width:44px;height:44px;border-radius:50%;background:${q.bg};border:2px solid ${q.accent};display:flex;align-items:center;justify-content:center;font-family:'Oswald',sans-serif;font-size:18px;font-weight:700;color:#fff;flex-shrink:0">
+        ${e.name.charAt(0).toUpperCase()}
+      </div>
+      <div>
+        <div style="font-family:'Oswald',sans-serif;font-size:20px;color:#f9fafb">${e.name}</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${q.accent}">${q.emoji} ${q.label}</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      <div style="background:rgba(255,255,255,.04);border-radius:7px;padding:12px;border-left:3px solid ${ct.color}">
+        <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Competence</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;color:${ct.color};line-height:1">${e.comp}</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:13px;color:${ct.color};margin-top:2px">${ct.label}</div>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border-radius:7px;padding:12px;border-left:3px solid ${kt.color}">
+        <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Commitment</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;color:${kt.color};line-height:1">${e.commit}</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:13px;color:${kt.color};margin-top:2px">${kt.label}</div>
+      </div>
+    </div>
+
+    <div style="background:${q.bg}22;border:1px solid ${q.bg}55;border-radius:8px;padding:12px;margin-bottom:14px">
+      <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${q.accent};margin-bottom:6px">${q.urgency}</div>
+      <div style="font-size:12px;line-height:1.65;color:rgba(255,255,255,.85)">${q.summary}</div>
+    </div>
+
+    <div style="margin-bottom:14px">
+      <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6b7280;margin-bottom:8px">Coaching Focus</div>
+      ${q.coaching.map(c=>`<div style="display:flex;gap:8px;margin-bottom:6px;font-size:12px;line-height:1.6;color:#d1d5db"><span style="color:${q.accent};flex-shrink:0;margin-top:2px">→</span><span>${c}</span></div>`).join('')}
+    </div>
+
+    <div style="background:rgba(255,255,255,.04);border-radius:8px;padding:12px;border-left:3px solid ${q.accent}">
+      <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6b7280;margin-bottom:8px">GM Conversation Starter</div>
+      <div style="font-size:12px;line-height:1.75;color:#e5e7eb;font-style:italic">${q.script}</div>
+    </div>
+  `;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('open'); modalIdx=null; }
+function closeModalOutside(e){ if(e.target===document.getElementById('modal-overlay')) closeModal(); }
+function editFromModal(){ if(modalIdx!==null) startEdit(modalIdx); }
+function removeFromModal(){ if(modalIdx!==null) removeEmployee(modalIdx); }
+
+// ── PDF EXPORT ────────────────────────────────────────────────────────
+function openPDF(){
+  // Build quadrant pages
+  const qOrder = ["hh","hl","lh","ll"];
+  const qColors = { hh:"#1a6b3c", hl:"#92400e", lh:"#1e3a5f", ll:"#7f1d1d" };
+  const qAccents = { hh:"#166534", hl:"#b45309", lh:"#1d4ed8", ll:"#991b1b" };
+
+  document.getElementById('pdf-quadrants').innerHTML = qOrder.map(k=>{
+    const q=QD[k];
+    return `<div style="margin-bottom:22px;page-break-inside:avoid;border:1px solid #ddd;border-radius:6px;overflow:hidden">
+      <div style="background:${qColors[k]};color:#fff;padding:12px 16px;font-family:Arial,sans-serif">
+        <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;opacity:.8;margin-bottom:3px">${q.urgency}</div>
+        <div style="font-size:16px;font-weight:700;letter-spacing:1px">${q.emoji} ${q.label}</div>
+      </div>
+      <div style="padding:14px 16px;background:#fafafa">
+        <div style="font-size:11px;line-height:1.65;color:#333;margin-bottom:12px">${q.summary}</div>
+        <div style="font-size:10px;font-family:Arial,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#555;margin-bottom:7px">Coaching Focus</div>
+        ${q.coaching.map(c=>`<div style="display:flex;gap:8px;margin-bottom:5px;font-size:11px;line-height:1.6;color:#333"><span style="color:${qAccents[k]};font-weight:bold;flex-shrink:0">→</span><span>${c}</span></div>`).join('')}
+        <div style="margin-top:12px;border-top:1px solid #eee;padding-top:10px">
+          <div style="font-size:10px;font-family:Arial,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#555;margin-bottom:7px">GM Conversation Starter</div>
+          <div style="font-size:11px;line-height:1.75;color:#222;font-style:italic;border-left:3px solid ${qAccents[k]};padding-left:10px">${q.script}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Scoring tiers
+  document.getElementById('pdf-comp-tiers').innerHTML = [...CT].reverse().map(t=>
+    `<div style="margin-bottom:7px;padding-left:8px;border-left:3px solid ${t.color}">
+      <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:700;color:${t.color}">${t.min}–${t.max} ${t.label}</div>
+      <div style="font-size:10px;line-height:1.5;color:#444;margin-top:2px">${t.desc}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('pdf-commit-tiers').innerHTML = [...KT].reverse().map(t=>
+    `<div style="margin-bottom:7px;padding-left:8px;border-left:3px solid ${t.color}">
+      <div style="font-family:Arial,sans-serif;font-size:10px;font-weight:700;color:${t.color}">${t.min}–${t.max} ${t.label}</div>
+      <div style="font-size:10px;line-height:1.5;color:#444;margin-top:2px">${t.desc}</div>
+    </div>`
+  ).join('');
+
+  // Hide app, show PDF content, print, restore
+  document.getElementById('app').style.display='none';
+  document.getElementById('topbar').style.display='none';
+  document.getElementById('pdf-content').style.display='block';
+  window.print();
+  document.getElementById('app').style.display='block';
+  document.getElementById('topbar').style.display='flex';
+  document.getElementById('pdf-content').style.display='none';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+updateUI();
+</script>
+</body>
+</html>
